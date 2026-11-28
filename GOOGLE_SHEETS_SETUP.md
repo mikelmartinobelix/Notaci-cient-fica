@@ -12,6 +12,34 @@ Guia pas a pas per recollir automàticament la participació i puntuacions de l'
 Esborraràs el codi per defecte (`function myFunction()...`) i hi enganxaràs aquest codi complet:
 
 ```javascript
+var CAPCALERES = [
+  'Data i hora', 'Nom i cognoms', 'Grup', 'Tipologia',
+  'Nivell', 'Exercicis resolts', 'Encerts', 'Precisió (%)',
+  'Millor ratxa', 'Estat'
+];
+
+function obtenirOCrearFull(ss, nomPestanya) {
+  var sheet = ss.getSheetByName(nomPestanya);
+  if (!sheet) {
+    sheet = ss.insertSheet(nomPestanya);
+  }
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(CAPCALERES);
+    sheet.getRange(1, 1, 1, CAPCALERES.length).setFontWeight('bold');
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function crearPestanyesCursos() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Aquest script no està vinculat a cap full de càlcul.');
+  var cursos = ['1r ESO', '2n ESO', '3r ESO', '4t ESO'];
+  for (var i = 0; i < cursos.length; i++) {
+    obtenirOCrearFull(ss, cursos[i]);
+  }
+}
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
   lock.waitLock(10000);
@@ -25,30 +53,13 @@ function doPost(e) {
     }
 
     var grup = String(data.grup || '').trim().slice(0, 40);
-    var tabName = grup.replace(/[:\\/?*\[\]]/g, '').trim() || 'Sense grup';
+    var match = grup.match(/^(1r|2n|3r|4t)\s*ESO/i);
+    var tabName = match
+      ? match[1].toLowerCase() + ' ESO'
+      : grup.replace(/[:\\/?*\[\]]/g, '').trim() || 'Altres';
 
     var ss = SpreadsheetApp.getActiveSpreadsheet();
-    var sheet = ss.getSheetByName(tabName);
-    if (!sheet) {
-      sheet = ss.insertSheet(tabName);
-    }
-
-    if (sheet.getLastRow() === 0) {
-      sheet.appendRow([
-        'Data i hora',
-        'Nom i cognoms',
-        'Grup',
-        'Tipologia',
-        'Nivell',
-        'Exercicis resolts',
-        'Encerts',
-        'Precisió (%)',
-        'Millor ratxa',
-        'Estat'
-      ]);
-      sheet.getRange(1, 1, 1, 10).setFontWeight('bold');
-      sheet.setFrozenRows(1);
-    }
+    var sheet = obtenirOCrearFull(ss, tabName);
 
     sheet.appendRow([
       new Date(),
