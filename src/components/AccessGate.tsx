@@ -7,9 +7,13 @@ interface AccessGateProps {
   onUnlock: (student: StudentProfile) => void;
 }
 
+const COURSES = ['1r ESO', '2n ESO', '3r ESO', '4t ESO'] as const;
+const CLASSES = ['A', 'B', 'C'] as const;
+
 export const AccessGate: React.FC<AccessGateProps> = ({ onUnlock }) => {
   const [name, setName] = useState('');
-  const [group, setGroup] = useState('');
+  const [course, setCourse] = useState<(typeof COURSES)[number] | ''>('');
+  const [classLetter, setClassLetter] = useState<(typeof CLASSES)[number] | ''>('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,10 +22,14 @@ export const AccessGate: React.FC<AccessGateProps> = ({ onUnlock }) => {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const cleanName = name.trim();
-    const cleanGroup = group.trim();
 
     if (cleanName.length < 2) {
       setError('Escriu el teu nom i cognoms per registrar la pràctica.');
+      return;
+    }
+
+    if (!course || !classLetter) {
+      setError('Tria el teu curs (1r–4t ESO) i la classe (A, B o C).');
       return;
     }
 
@@ -35,7 +43,7 @@ export const AccessGate: React.FC<AccessGateProps> = ({ onUnlock }) => {
     try {
       const ok = await verifyClassroomPassword(password);
       if (ok) {
-        onUnlock({ name: cleanName, group: cleanGroup });
+        onUnlock({ name: cleanName, group: `${course} ${classLetter}` });
       } else {
         setError('Contrasenya incorrecta. Torna-ho a provar.');
       }
@@ -86,21 +94,67 @@ export const AccessGate: React.FC<AccessGateProps> = ({ onUnlock }) => {
           </div>
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="student-group"
-              className="block text-sm font-medium text-slate-700"
+            <span className="block text-sm font-medium text-slate-700">
+              Curs
+            </span>
+            <div
+              role="group"
+              aria-label="Curs"
+              className="grid grid-cols-4 gap-1.5 p-1 bg-slate-100 rounded-lg"
             >
-              Grup o classe
-            </label>
-            <input
-              id="student-group"
-              type="text"
-              maxLength={40}
-              value={group}
-              onChange={(e) => setGroup(e.target.value)}
-              placeholder="Ex: 3r ESO A"
-              className="w-full h-11 px-3.5 text-base bg-white border border-slate-300 rounded-lg focus:border-blue-700 focus:outline-none"
-            />
+              {COURSES.map((c) => {
+                const active = course === c;
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => {
+                      setCourse(c);
+                      if (error) setError(null);
+                    }}
+                    className={`py-2 px-1 text-xs sm:text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-700 ${
+                      active
+                        ? 'bg-blue-700 text-white shadow-xs font-semibold'
+                        : 'text-slate-700 hover:bg-white/70 hover:text-slate-900'
+                    }`}
+                  >
+                    {c}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block text-sm font-medium text-slate-700">
+              Classe
+            </span>
+            <div
+              role="group"
+              aria-label="Classe"
+              className="grid grid-cols-3 gap-1.5 p-1 bg-slate-100 rounded-lg"
+            >
+              {CLASSES.map((cls) => {
+                const active = classLetter === cls;
+                return (
+                  <button
+                    key={cls}
+                    type="button"
+                    onClick={() => {
+                      setClassLetter(cls);
+                      if (error) setError(null);
+                    }}
+                    className={`py-2 px-2 text-sm font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-blue-700 ${
+                      active
+                        ? 'bg-blue-700 text-white shadow-xs font-semibold'
+                        : 'text-slate-700 hover:bg-white/70 hover:text-slate-900'
+                    }`}
+                  >
+                    {cls}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="space-y-1.5">

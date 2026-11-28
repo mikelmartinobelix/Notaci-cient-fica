@@ -13,10 +13,26 @@ Esborraràs el codi per defecte (`function myFunction()...`) i hi enganxaràs aq
 
 ```javascript
 function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
   try {
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    var raw = (e && e.postData && e.postData.contents) || '{}';
+    var data = JSON.parse(raw);
 
-    // Crea les capçaleres automàticament si el full és buit
+    var nom = String(data.nom || '').trim().slice(0, 100);
+    if (!nom) {
+      return ContentService.createTextOutput('Falta el nom');
+    }
+
+    var grup = String(data.grup || '').trim().slice(0, 40);
+    var tabName = grup.replace(/[:\\/?*\[\]]/g, '').trim() || 'Sense grup';
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(tabName);
+    if (!sheet) {
+      sheet = ss.insertSheet(tabName);
+    }
+
     if (sheet.getLastRow() === 0) {
       sheet.appendRow([
         'Data i hora',
@@ -34,21 +50,10 @@ function doPost(e) {
       sheet.setFrozenRows(1);
     }
 
-    var raw = e && e.postData && e.postData.contents ? e.postData.contents : '{}';
-    var data = JSON.parse(raw);
-
-    // Validació bàsica de camps
-    var nom = String(data.nom || '').trim().slice(0, 100);
-    if (!nom) {
-      return ContentService
-        .createTextOutput(JSON.stringify({ ok: false, error: 'Falta el nom' }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-
     sheet.appendRow([
       new Date(),
       nom,
-      String(data.grup || '').trim().slice(0, 40),
+      grup,
       String(data.tipologia || '').trim().slice(0, 60),
       String(data.nivell || '').trim().slice(0, 40),
       Number(data.resolts) || 0,
@@ -58,13 +63,9 @@ function doPost(e) {
       String(data.estat || '').trim().slice(0, 40)
     ]);
 
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: true }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: String(err) }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput('OK');
+  } finally {
+    lock.releaseLock();
   }
 }
 ```
